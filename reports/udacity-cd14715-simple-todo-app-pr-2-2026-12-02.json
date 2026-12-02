@@ -1,0 +1,296 @@
+{
+  "pullRequest": {
+    "owner": "udacity",
+    "repo": "cd14715-simple-todo-app",
+    "number": 2
+  },
+  "fileReviews": [
+    {
+      "file": "src/todo.ts",
+      "codeQuality": {
+        "file": "src/todo.ts",
+        "issues": [
+          {
+            "line": 118,
+            "severity": "critical",
+            "category": "security",
+            "description": "SQL Injection vulnerability in searchTodos function. Direct string interpolation of keyword parameter in LIKE clause without parameterization or sanitization: `SELECT * FROM todos WHERE title LIKE '%${keyword}%' OR description LIKE '%${keyword}%'`. Attacker could inject malicious SQL like `%' OR '1'='1` to bypass query logic.",
+            "suggestion": "Use parameterized query with $1 placeholder: `SELECT * FROM todos WHERE title LIKE $1 OR description LIKE $2` with params [`%${db.escape(keyword)}%`, `%${db.escape(keyword)}%`] or use prepared statements. Validate keyword length and characters."
+          },
+          {
+            "line": 125,
+            "severity": "critical",
+            "category": "security",
+            "description": "SQL Injection vulnerability in searchTodosByStatus function. User input directly concatenated without validation: `SELECT * FROM todos WHERE completed = \" + completed`. Parameter name suggests boolean but accepts string, allowing injection of arbitrary SQL like `1; DROP TABLE todos;--`.",
+            "suggestion": "Change parameter type to boolean and use parameterized query: `SELECT * FROM todos WHERE completed = $1` with params [completed]. This eliminates string concatenation entirely and enforces type safety."
+          },
+          {
+            "line": 134,
+            "severity": "critical",
+            "category": "security",
+            "description": "SQL Injection vulnerability in getTodosByUser function. User ID directly interpolated in template literal without sanitization: `SELECT t.* FROM todos t JOIN user_todos ut ON t.id = ut.todo_id WHERE ut.user_id = '${userId}'`. JOIN operation increases attack surface - injected SQL could expose data from multiple tables.",
+            "suggestion": "Use parameterized query: `SELECT t.* FROM todos t JOIN user_todos ut ON t.id = ut.todo_id WHERE ut.user_id = $1` with params [userId]. Validate userId format/length to ensure it's a valid ID."
+          },
+          {
+            "line": 115,
+            "severity": "high",
+            "category": "maintainability",
+            "description": "Inconsistent security patterns. The file demonstrates proper parameterized query usage in createTodo (line 60), getTodoById (line 82), updateTodoStatus (line 100), and deleteTodo (line 109), but new search functions ignore these established patterns. This creates security debt and maintenance burden.",
+            "suggestion": "Apply consistent parameterized query approach across all database operations. Consider creating a helper function for common query patterns to enforce consistent security practices."
+          },
+          {
+            "line": 118,
+            "severity": "medium",
+            "category": "best-practice",
+            "description": "No input validation in searchTodos function. The existing code validates input (see validateTodoInput at line 20), but search functions lack any validation of keyword length, type, or content. This could lead to performance issues with extremely long keywords or memory exhaustion.",
+            "suggestion": "Add input validation: check keyword is a non-empty string, limit length (e.g., max 200 chars), and consider validating character set. Reuse validateTodoInput pattern or create searchInputValidator function."
+          },
+          {
+            "line": 125,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "Type mismatch in searchTodosByStatus. Parameter is typed as 'string' but logically represents a boolean completed status. Accepts invalid values like 'invalid', 'xyz', etc. that would return no results or cause errors.",
+            "suggestion": "Change parameter type from string to boolean: `searchTodosByStatus(completed: boolean): Promise<Todo[]>`. Update callers accordingly. This provides compile-time type safety."
+          },
+          {
+            "line": 134,
+            "severity": "medium",
+            "category": "performance",
+            "description": "No index consideration for getTodosByUser join operation. The query joins todos with user_todos on todo_id and filters on user_id. Without proper indexes on user_todos(user_id) and user_todos(todo_id), this could perform full table scans for each call.",
+            "suggestion": "Add database migration comment or documentation noting required indexes: CREATE INDEX idx_user_todos_user_id ON user_todos(user_id), CREATE INDEX idx_user_todos_todo_id ON user_todos(todo_id). Consider pagination for large result sets."
+          },
+          {
+            "line": 118,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "The comment explicitly marks the function as vulnerable with ⚠️ and ❌ emoji. While helpful for review, this indicates the developer recognized the vulnerability but implemented it anyway, suggesting either lack of knowledge on fixes or intentional inclusion of flaws.",
+            "suggestion": "Remove vulnerability warnings from comments once fixes are applied. Use JSDoc to document parameters, return types, and any performance characteristics (@param, @returns, @throws)."
+          }
+        ],
+        "overallScore": 25,
+        "summary": "Critical security vulnerabilities identified in new search functions. The PR introduces three functions with SQL injection flaws that directly contradict the secure patterns established in existing code (createTodo, getTodoById). While the existing code demonstrates proper use of parameterized queries, the new functions use dangerous string concatenation and template literals with unsanitized user input."
+      },
+      "testCoverage": {
+        "file": "src/todo.ts",
+        "hasTests": false,
+        "testFiles": [],
+        "untestedPaths": [
+          {
+            "type": "function",
+            "location": "searchTodos(keyword: string)",
+            "priority": "critical",
+            "reasoning": "SQL injection vulnerability requires security-focused test cases to verify parameterized queries prevent injection attacks. Currently no tests to validate safe SQL execution.",
+            "suggestedTest": "Test case: searchTodos with malicious input like `%' OR '1'='1` or `%'; DROP TABLE todos;--` should safely escape/parameterize and not execute injected SQL. Should return only genuinely matching results."
+          },
+          {
+            "type": "edge-case",
+            "location": "searchTodos(keyword: string)",
+            "priority": "high",
+            "reasoning": "No tests for edge cases: empty string, null, special characters (%, _), very long keywords, unicode characters, SQL special characters.",
+            "suggestedTest": "Test cases: searchTodos(''), searchTodos(null), searchTodos('%_'), searchTodos('a'.repeat(10000)), searchTodos('café'), searchTodos(\"'; DROP--\")"
+          },
+          {
+            "type": "function",
+            "location": "searchTodosByStatus(completed: string)",
+            "priority": "critical",
+            "reasoning": "Type mismatch (string instead of boolean) combined with SQL injection vulnerability requires security tests. No validation of completed parameter values.",
+            "suggestedTest": "Test cases: searchTodosByStatus('1'), searchTodosByStatus('0'), searchTodosByStatus('true'), searchTodosByStatus('invalid'), searchTodosByStatus('1; DROP TABLE todos;--') should handle safely or reject invalid input."
+          },
+          {
+            "type": "edge-case",
+            "location": "searchTodosByStatus(completed: string)",
+            "priority": "high",
+            "reasoning": "Missing validation allows invalid input. No tests for null, empty string, non-boolean strings, or SQL injection patterns.",
+            "suggestedTest": "Test cases: searchTodosByStatus(null), searchTodosByStatus(''), searchTodosByStatus('1 OR 1=1'), searchTodosByStatus('1\\n; DELETE FROM todos;')"
+          },
+          {
+            "type": "function",
+            "location": "getTodosByUser(userId: string)",
+            "priority": "critical",
+            "reasoning": "Performs JOIN operation with SQL injection vulnerability. No tests to verify parameterized queries prevent injection attacks through userId parameter.",
+            "suggestedTest": "Test case: getTodosByUser with malicious input like `' OR 'x'='x` or `'; SELECT * FROM users;--` should safely escape and return only user's todos, not expose other users' data."
+          },
+          {
+            "type": "edge-case",
+            "location": "getTodosByUser(userId: string)",
+            "priority": "high",
+            "reasoning": "No validation of userId format. Could accept invalid IDs, causing database errors or unexpected behavior.",
+            "suggestedTest": "Test cases: getTodosByUser(''), getTodosByUser(null), getTodosByUser('invalid_id_format'), getTodosByUser('user_' + 'x'.repeat(1000)), getTodosByUser(sql_injection_patterns)"
+          },
+          {
+            "type": "branch",
+            "location": "searchTodos - empty result set",
+            "priority": "medium",
+            "reasoning": "No test coverage for successful search with no matches. Function should return empty array, not null or undefined.",
+            "suggestedTest": "searchTodos('nonexistent_keyword_xyz123') should return empty array [], not null or error"
+          },
+          {
+            "type": "branch",
+            "location": "searchTodos - multiple matches",
+            "priority": "medium",
+            "reasoning": "No test coverage for multiple matching results. Should return array with correct number of results.",
+            "suggestedTest": "Create multiple todos, then searchTodos with matching keyword should return only todos with matches in title or description"
+          },
+          {
+            "type": "branch",
+            "location": "getTodosByUser - no todos for user",
+            "priority": "medium",
+            "reasoning": "No test coverage for user with no todos. Should return empty array.",
+            "suggestedTest": "getTodosByUser for user with no associated todos should return empty array []"
+          },
+          {
+            "type": "branch",
+            "location": "getTodosByUser - multiple todos",
+            "priority": "medium",
+            "reasoning": "No test coverage for user with multiple todos. Should return all user's todos correctly.",
+            "suggestedTest": "Create multiple todos for a user, getTodosByUser should return all of them, only for that user, in correct order"
+          }
+        ],
+        "coverageEstimate": 0,
+        "summary": "No test files are present in this PR. The three new search functions have zero test coverage, which is particularly critical given the security vulnerabilities. For a production todo application, all database operations should have comprehensive test coverage including unit tests, integration tests, and security-focused tests."
+      },
+      "refactorings": {
+        "file": "src/todo.ts",
+        "suggestions": [
+          {
+            "type": "pattern-improvement",
+            "location": "searchTodos, searchTodosByStatus, getTodosByUser functions (lines 115-137)",
+            "impact": "high",
+            "description": "Convert all three search functions from vulnerable string concatenation/interpolation to parameterized queries using the established pattern already used in createTodo, getTodoById, updateTodoStatus, and deleteTodo.",
+            "before": "export async function searchTodos(keyword: string): Promise<Todo[]> {\n  const query = `SELECT * FROM todos WHERE title LIKE '%${keyword}%' OR description LIKE '%${keyword}%'`;\n  const rows = await db.query(query);\n  return rows as Todo[];\n}",
+            "after": "export async function searchTodos(keyword: string): Promise<Todo[]> {\n  if (!keyword || keyword.trim().length === 0) {\n    throw new Error('Search keyword cannot be empty');\n  }\n  const sanitizedKeyword = `%${keyword}%`;\n  const query = 'SELECT * FROM todos WHERE title LIKE $1 OR description LIKE $2';\n  const rows = await db.query(query, [sanitizedKeyword, sanitizedKeyword]);\n  return rows as Todo[];\n}",
+            "benefits": "Eliminates critical SQL injection vulnerability, provides type safety, enables prepared statement caching by database, improves performance, matches existing secure patterns in codebase"
+          },
+          {
+            "type": "simplify",
+            "location": "searchTodosByStatus function (line 125-130)",
+            "impact": "high",
+            "description": "Fix type mismatch and simplify by changing parameter from string to boolean, then use parameterized query.",
+            "before": "export async function searchTodosByStatus(completed: string): Promise<Todo[]> {\n  const sql = \"SELECT * FROM todos WHERE completed = \" + completed;\n  const rows = await db.query(sql);\n  return rows as Todo[];\n}",
+            "after": "export async function searchTodosByStatus(completed: boolean): Promise<Todo[]> {\n  const query = 'SELECT * FROM todos WHERE completed = $1';\n  const rows = await db.query(query, [completed]);\n  return rows as Todo[];\n}",
+            "benefits": "Provides compile-time type safety, eliminates SQL injection vector, simplifies query construction, clarifies intent that only boolean values are accepted"
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "getTodosByUser function (line 132-137)",
+            "impact": "high",
+            "description": "Convert template literal with string interpolation to parameterized query and add userId validation.",
+            "before": "export async function getTodosByUser(userId: string): Promise<Todo[]> {\n  const query = `SELECT t.* FROM todos t JOIN user_todos ut ON t.id = ut.todo_id WHERE ut.user_id = '${userId}'`;\n  const rows = await db.query(query);\n  return rows as Todo[];\n}",
+            "after": "export async function getTodosByUser(userId: string): Promise<Todo[]> {\n  if (!userId || userId.trim().length === 0) {\n    throw new Error('User ID cannot be empty');\n  }\n  const query = 'SELECT t.* FROM todos t JOIN user_todos ut ON t.id = ut.todo_id WHERE ut.user_id = $1';\n  const rows = await db.query(query, [userId]);\n  return rows as Todo[];\n}",
+            "benefits": "Eliminates SQL injection vulnerability in JOIN clause, prevents unauthorized data access, validates input before database query, improves query performance with parameterization"
+          },
+          {
+            "type": "extract-function",
+            "location": "Input validation logic across all search functions (lines 115-137)",
+            "impact": "medium",
+            "description": "Extract common input validation pattern into a reusable utility function, similar to existing validateTodoInput.",
+            "before": "// Repeated in each search function:\nif (!keyword || keyword.trim().length === 0) {\n  throw new Error('Search keyword cannot be empty');\n}",
+            "after": "export function validateSearchInput(input: string, maxLength: number = 500): boolean {\n  if (!input || input.trim().length === 0) {\n    return false;\n  }\n  if (input.length > maxLength) {\n    return false;\n  }\n  return true;\n}\n\n// In searchTodos:\nif (!validateSearchInput(keyword)) {\n  throw new Error('Invalid search keyword');\n}",
+            "benefits": "Reduces code duplication, ensures consistent validation rules across search functions, improves maintainability, easier to audit security practices"
+          },
+          {
+            "type": "modernize",
+            "location": "searchTodos function parameter handling (line 118)",
+            "impact": "low",
+            "description": "Add JSDoc documentation for new functions to specify parameters, return types, and document any error conditions.",
+            "before": "/**\n * Searches todos by keyword\n * ⚠️ VULNERABILITY: SQL injection through string concatenation\n */\nexport async function searchTodos(keyword: string): Promise<Todo[]> {",
+            "after": "/**\n * Searches todos by keyword in title and description\n * @param keyword - Search keyword to find in todo titles and descriptions (required, max 500 chars)\n * @returns Promise<Todo[]> - Array of todos matching the keyword\n * @throws Error - If keyword is empty or exceeds maximum length\n */\nexport async function searchTodos(keyword: string): Promise<Todo[]> {",
+            "benefits": "Improves IDE intellisense and autocomplete, documents function behavior and constraints, helps developers understand parameter requirements, reduces misuse"
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "All search functions error handling (lines 115-137)",
+            "impact": "medium",
+            "description": "Add proper error handling and logging for database query failures.",
+            "before": "export async function searchTodos(keyword: string): Promise<Todo[]> {\n  const query = `SELECT * FROM todos WHERE title LIKE '%${keyword}%' OR description LIKE '%${keyword}%'`;\n  const rows = await db.query(query);\n  return rows as Todo[];\n}",
+            "after": "export async function searchTodos(keyword: string): Promise<Todo[]> {\n  if (!validateSearchInput(keyword)) {\n    throw new Error('Invalid search keyword');\n  }\n  try {\n    const query = 'SELECT * FROM todos WHERE title LIKE $1 OR description LIKE $2';\n    const rows = await db.query(query, [`%${keyword}%`, `%${keyword}%`]);\n    return rows as Todo[];\n  } catch (error) {\n    throw new Error(`Failed to search todos: ${error.message}`);\n  }\n}",
+            "benefits": "Provides better error messages for debugging, prevents leaking internal error details, ensures consistent error handling pattern with rest of codebase"
+          }
+        ],
+        "summary": "Multiple critical refactoring opportunities exist to improve security, maintainability, and type safety. The highest priority is converting string concatenation/interpolation SQL queries to parameterized queries, which would eliminate SQL injection vulnerabilities. Additional refactorings include adding input validation, fixing type mismatches, and extracting common patterns."
+      }
+    }
+  ],
+  "summary": {
+    "totalFiles": 1,
+    "overallScore": 25,
+    "criticalIssues": 3,
+    "highPriorityTests": 6,
+    "refactoringOpportunities": 6
+  },
+  "recommendations": [
+    {
+      "priority": "critical",
+      "category": "security",
+      "description": "SQL Injection vulnerabilities in searchTodos, searchTodosByStatus, and getTodosByUser functions. All three functions use string concatenation or template literals with unsanitized user input directly in SQL queries. This violates OWASP Top 10 and contradicts the secure patterns established elsewhere in the codebase. These vulnerabilities must be fixed before merging by converting to parameterized queries (placeholder syntax like $1, $2).",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "type-safety",
+      "description": "Type mismatch in searchTodosByStatus: parameter 'completed' is typed as string but logically should be boolean. This allows invalid values to reach the database query layer. Change parameter type to boolean for compile-time type safety.",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "code-quality",
+      "description": "Inconsistent security patterns. Existing code uses parameterized queries (createTodo, getTodoById, updateTodoStatus, deleteTodo) but new functions ignore this pattern. Establish and enforce security code review standards to prevent similar vulnerabilities in future PRs.",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "testing",
+      "description": "Zero test coverage for new functions. All three search functions and their security validations lack test coverage. This is especially critical given the security vulnerabilities. Add comprehensive unit tests covering normal cases, edge cases, and security scenarios (SQL injection attempts).",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "input-validation",
+      "description": "Missing input validation in search functions. While the existing code validates todo input (validateTodoInput), new search functions accept any string without length limits or type checks. Add validation to prevent performance issues and ensure data integrity.",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "documentation",
+      "description": "Inadequate JSDoc documentation for new functions. Add comprehensive documentation specifying parameters, return types, error conditions, and usage examples. Remove vulnerability warnings and replace with proper documentation.",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "performance",
+      "description": "Missing database indexes for getTodosByUser. The join query on user_todos table could perform full table scans without proper indexes. Document required indexes: idx_user_todos_user_id on user_id column.",
+      "files": [
+        "src/todo.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "code-style",
+      "description": "Inconsistent error handling. Add try-catch blocks with meaningful error messages to match patterns used in other parts of the application. This improves debugging and user experience.",
+      "files": [
+        "src/todo.ts"
+      ]
+    }
+  ],
+  "metadata": {
+    "analyzedAt": "2026-12-02T10:30:00Z",
+    "duration": 15000,
+    "agentVersions": {
+      "codeQualityAnalyzer": "manual-analysis",
+      "testCoverageAnalyzer": "manual-analysis",
+      "refactoringSuggester": "manual-analysis"
+    }
+  }
+}

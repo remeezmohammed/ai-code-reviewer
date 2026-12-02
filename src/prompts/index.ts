@@ -1,0 +1,9 @@
+/**
+ * Centralized prompt management
+ * This module exports all the prompts used in the project, allowing for easy access and management of prompts across different agents and components.
+ */
+
+export { buildOrchestratorPrompt } from './orchestrator.prompt';
+export { CODE_QUALITY_ANALYZER_PROMPT } from './code-quality-analyzer.prompt';
+export { TEST_COVERAGE_ANALYZER_PROMPT } from './test-coverage-analyzer.prompt';
+export { REFACTORING_SUGGESTER_PROMPT } from './refactoring-suggester.prompt';
