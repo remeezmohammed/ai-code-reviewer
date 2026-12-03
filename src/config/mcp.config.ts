@@ -35,7 +35,10 @@ export const mcpServersConfig: Record<string, McpServerConfig> = {
   github: {
     type: 'stdio',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-github']
+    args: ['-y', '@modelcontextprotocol/server-github'],
+    env: {
+      GITHUB_PERSONAL_ACCESS_TOKEN: process.env.GITHUB_TOKEN || ''
+    }
   },
 
   /**

@@ -67,35 +67,25 @@ export class CodeReviewOrchestrator {
                 prompt: buildOrchestratorPrompt(owner, repo, prNumber),
                 options: {
                   model: process.env.ANTHROPIC_MODEL || 'sonnet',
-                  allowedTools: ['task', ...githubTools, ...eslintTools],
+                  allowedTools: ['Task', 'Skill', 'Read', 'Grep', 'Glob', ...githubTools, ...eslintTools],
                   agents: {
-                    codeQualityAnalyzer,
-                    testCoverageAnalyzer,
-                    refactoringSuggester
+                    'code-quality-analyzer': codeQualityAnalyzer,
+                    'test-coverage-analyzer': testCoverageAnalyzer,
+                    'refactoring-suggester': refactoringSuggester
                   },
                   mcpServers: mcpServersConfig as Record<string, any>,
+                  permissionMode: 'dontAsk',
+                  settingSources: ['project'],
                   outputFormat: {
                     type: 'json_schema',
                     schema: ReviewReportJSONSchema
                   }
                 }
               });
-              console.log('[DEBUG-orch] query() returned, entering for await loop...');
 
               let structuredOutput: unknown = null;
-              let iterationCount = 0;
-              let hasResult = false;
               for await (const message of queryResult) {
-                iterationCount++;
-                console.log(`[Iteration ${iterationCount}] Type: ${message.type}, Subtype: ${(message as any).subtype}`);
-                const msgType = (message as any).type;
-                if (msgType !== 'user' && msgType !== 'assistant') {
-                  console.log('[DEBUG-orch] Iteration ' + iterationCount + ', message type:', msgType, 'subtype:', (message as any).subtype);
-                }
                 if (message.type === 'result') {
-                  hasResult = true;
-                  console.log('[DEBUG-orch] Got result message!', { subtype: (message as any).subtype });
-                  console.log('[DEBUG-orch] Full result message:', JSON.stringify(message, null, 2));
                   if (message.subtype === 'success') {
                     structuredOutput = message.structured_output;
                     break;
@@ -103,13 +93,7 @@ export class CodeReviewOrchestrator {
                     throw new Error(`Agent execution failed: ${(message.errors || []).join(', ')}`);
                   }
                 }
-                // Safety: Stop if we get too many messages without a result
-                if (iterationCount > 100) {
-                  console.log('[DEBUG-orch] WARNING: Reached 100 iterations without result message');
-                  throw new Error(`Agent query exceeded 100 message iterations without returning result. Last 10 message types: system, assistant, user, ...`);
-                }
               }
-              console.log('[DEBUG-orch] For await loop completed. hasResult:', hasResult, 'iterationCount:', iterationCount);
 
               // Validate structured output with safeParse
               if (structuredOutput) {
@@ -182,9 +166,11 @@ export class CodeReviewOrchestrator {
                 prompt: `Analyze these files for code quality issues:\n${fileContent}`,
                 options: {
                   model: process.env.ANTHROPIC_MODEL || 'sonnet',
-                  allowedTools: [...eslintTools, 'skill'],
-                  agents: { codeQualityAnalyzer },
+                  allowedTools: ['Read', 'Grep', 'Glob', 'Skill', ...eslintTools],
+                  agents: { 'code-quality-analyzer': codeQualityAnalyzer },
                   mcpServers: { eslint: mcpServersConfig['eslint'] as any },
+                  permissionMode: 'dontAsk',
+                  settingSources: ['project'],
                   outputFormat: {
                     type: 'json_schema',
                     schema: CodeQualityResultJSONSchema
@@ -226,8 +212,10 @@ export class CodeReviewOrchestrator {
                 prompt: `Analyze these files for test coverage gaps:\n${fileContent}`,
                 options: {
                   model: process.env.ANTHROPIC_MODEL || 'sonnet',
-                  allowedTools: ['skill'],
-                  agents: { testCoverageAnalyzer },
+                  allowedTools: ['Read', 'Grep', 'Glob', 'Skill'],
+                  agents: { 'test-coverage-analyzer': testCoverageAnalyzer },
+                  permissionMode: 'dontAsk',
+                  settingSources: ['project'],
                   outputFormat: {
                     type: 'json_schema',
                     schema: TestCoverageResultJSONSchema
@@ -269,8 +257,10 @@ export class CodeReviewOrchestrator {
                 prompt: `Analyze these files for refactoring opportunities:\n${fileContent}`,
                 options: {
                   model: process.env.ANTHROPIC_MODEL || 'sonnet',
-                  allowedTools: ['skill'],
-                  agents: { refactoringSuggester },
+                  allowedTools: ['Read', 'Grep', 'Glob', 'Skill'],
+                  agents: { 'refactoring-suggester': refactoringSuggester },
+                  permissionMode: 'dontAsk',
+                  settingSources: ['project'],
                   outputFormat: {
                     type: 'json_schema',
                     schema: RefactoringSuggestionJSONSchema

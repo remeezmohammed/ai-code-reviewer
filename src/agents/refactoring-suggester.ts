@@ -15,5 +15,5 @@ export const refactoringSuggester: AgentDefinition = {
   description: 'Identifies refactoring opportunities to improve code quality and maintainability. Recommends extraction, renaming, modernization, simplification, and design pattern improvements.',
   prompt: REFACTORING_SUGGESTER_PROMPT,
   model: 'sonnet',
-  tools: []
+  tools: ['Read', 'Grep', 'Glob', 'Skill']
 };

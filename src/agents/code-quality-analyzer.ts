@@ -16,5 +16,5 @@ export const codeQualityAnalyzer: AgentDefinition = {
   description: 'Analyzes code for quality issues including security, performance, and maintainability.',
   prompt: CODE_QUALITY_ANALYZER_PROMPT,
   model: 'sonnet',
-  tools: []
+  tools: ['Read', 'Grep', 'Glob', 'Skill']
 };

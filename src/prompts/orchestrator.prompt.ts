@@ -31,9 +31,9 @@ WORKFLOW:
    - Best practice violations
 
 3. Use the Task tool to dispatch subagents for detailed analysis:
-   - Dispatch "codeQualityAnalyzer" - for security, performance, maintainability analysis
-   - Dispatch "testCoverageAnalyzer" - for test completeness assessment
-   - Dispatch "refactoringSuggester" - for improvement opportunities
+   - Dispatch "code-quality-analyzer" - for security, performance, maintainability analysis
+   - Dispatch "test-coverage-analyzer" - for test completeness assessment
+   - Dispatch "refactoring-suggester" - for improvement opportunities
 
 4. Aggregate all results into a comprehensive JSON report with this structure:
 {

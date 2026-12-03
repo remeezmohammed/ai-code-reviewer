@@ -13,9 +13,7 @@ dotenv.config();
  * Usage: npm run dev <owner> <repo> <pr-number>
  */
 async function main() {
-  console.log('[DEBUG] main() started');
   const [owner, repo, prStr] = process.argv.slice(2);
-  console.log('[DEBUG] Arguments parsed:', { owner, repo, prStr });
 
   // Validate command line arguments
   if (!owner || !repo || !prStr) {
@@ -69,19 +67,15 @@ async function main() {
   console.log(`🤖 Using model: ${process.env.ANTHROPIC_MODEL}`);
 
   try {
-    console.log('[DEBUG] Before creating orchestrator');
     // Create orchestrator instance
     logReviewStart(owner, repo, prNumber);
-    console.log('[DEBUG] Creating orchestrator...');
     const orchestrator = new CodeReviewOrchestrator({
       timeoutMs: 600000, // 10 minutes per agent (GitHub MCP server can be slow for large PRs with many files)
       maxRetries: 1 // Reduce retries since we have a long timeout already
     });
-    console.log('[DEBUG] Orchestrator created, starting review...');
 
     // Review the pull request
     const report = await orchestrator.reviewPullRequest(owner, repo, prNumber);
-    console.log('[DEBUG] Review completed');
 
     // Generate formatted reports
     const reportGenerator = new ReportGenerator();

@@ -1,0 +1,40 @@
+{
+  "agents": {
+    "code-quality-analyzer": {
+      "description": "Analyzes code for quality issues including security, performance, and maintainability",
+      "tools": ["Read", "Grep", "Glob", "Skill"]
+    },
+    "test-coverage-analyzer": {
+      "description": "Analyzes test coverage and identifies gaps in test suites",
+      "tools": ["Read", "Grep", "Glob", "Skill"]
+    },
+    "refactoring-suggester": {
+      "description": "Identifies refactoring opportunities to improve code quality",
+      "tools": ["Read", "Grep", "Glob", "Skill"]
+    }
+  },
+  "mcp": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      }
+    },
+    "eslint": {
+      "command": "npx",
+      "args": ["-y", "@eslint/mcp@latest"]
+    }
+  },
+  "skills": {
+    "security-analysis": {
+      "description": "OWASP Top 10 vulnerability detection and secure coding practices"
+    },
+    "typescript-patterns": {
+      "description": "TypeScript type safety, patterns, and best practices"
+    },
+    "javascript-best-practices": {
+      "description": "Modern JavaScript patterns and anti-patterns"
+    }
+  }
+}
